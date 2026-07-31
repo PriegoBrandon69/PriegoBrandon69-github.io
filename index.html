@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aventura Épica: El Mono y el Delfín</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #0d1b2a;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 10px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      color: #ffd700;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      max-width: 650px;
+      height: 400px;
+      border: 4px solid #4a2e10;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+      transition: background 1s ease, border-color 1s ease;
+    }
+
+    /* FONDOS SEGÚN ETAPA */
+    .bg-jungle {
+      background: linear-gradient(to bottom, #70e0d6 0%, #2e8b57 60%, #1e5631 100%);
+    }
+
+    .bg-coral {
+      background: linear-gradient(to bottom, #00b4d8 0%, #0077b6 50%, #03045e 100%);
+      border-color: #00b4d8 !important;
+    }
+
+    .bg-river {
+      background: linear-gradient(to bottom, #2d6a4f 0%, #1b4332 30%, #0077b6 70%, #023e8a 100%);
+      border-color: #2d6a4f !important;
+    }
+
+    /* DECORACIONES */
+    .decor-item {
+      position: absolute;
+      bottom: 0;
+      font-size: 50px;
+      opacity: 0.45;
+    }
+
+    /* INTERFAZ (HUD) */
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: rgba(0, 0, 0, 0.65);
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 1rem;
+      z-index: 10;
+    }
+
+    #boss-hp-container {
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #boss-hp-bar {
+      width: 100px;
+      height: 12px;
+      background-color: #555;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #fff;
+    }
+
+    #boss-hp-fill {
+      width: 100%;
+      height: 100%;
+      background-color: #ff4757;
+      transition: width 0.2s;
+    }
+
+    /* PERSONAJES */
+    #player {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      left: 50px;
+      bottom: 20px;
+      font-size: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+
+    /* OBSTÁCULOS Y OBJETOS */
+    .obstacle {
+      position: absolute;
+      bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+    }
+
+    .hole {
+      width: 60px;
+      height: 15px;
+      background: #000;
+      border-radius: 50%;
+      bottom: 15px;
+      border: 2px solid #3d2314;
+    }
+
+    .dangerous-entity {
+      width: 45px;
+      height: 45px;
+      font-size: 35px;
+    }
+
+    /* JEFE FINAL */
+    #boss {
+      display: none;
+      position: absolute;
+      right: 20px;
+      bottom: 20px;
+      font-size: 80px;
+      z-index: 6;
+      transition: bottom 0.2s;
+    }
+
+    /* PIEDRAS */
+    .rock {
+      position: absolute;
+      font-size: 20px;
+      z-index: 7;
+    }
+
+    /* EXPLOSIÓN */
+    .explosion {
+      position: absolute;
+      font-size: 90px;
+      z-index: 15;
+      animation: explode 0.8s forwards;
+    }
+
+    @keyframes explode {
+      0% { transform: scale(0.2); opacity: 1; }
+      50% { transform: scale(1.5); opacity: 0.9; }
+      100% { transform: scale(2.5); opacity: 0; }
+    }
+
+    /* OVERLAYS */
+    #overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 20px;
+      text-align: center;
+    }
+
+    #overlay h2 {
+      font-size: 2.2rem;
+      color: #ff4757;
+      margin-bottom: 10px;
+    }
+
+    #overlay p {
+      font-size: 1.1rem;
+      margin-bottom: 20px;
+      max-width: 85%;
+    }
+
+    #start-btn {
+      padding: 12px 35px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      background-color: #2ed573;
+      color: white;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+      transition: transform 0.1s;
+    }
+
+    #start-btn:hover {
+      transform: scale(1.05);
+    }
+
+    /* CONTROLES TÁCTILES */
+    #touch-controls {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 650px;
+      margin-top: 15px;
+    }
+
+    .touch-btn {
+      flex: 1;
+      padding: 15px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      background-color: #ffa500;
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+
+    #throw-btn {
+      background-color: #ff4757;
+      color: white;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1 id="game-title">🐵 El Mono de la Jungla 🐍</h1>
+
+  <div id="game-container" class="bg-jungle">
+    <!-- Decoraciones -->
+    <div class="decor-jungle decor-item" style="left: 5%;">🌴</div>
+    <div class="decor-jungle decor-item" style="left: 45%;">🌳</div>
+    <div class="decor-jungle decor-item" style="left: 85%;">🌴</div>
+
+    <div class="decor-coral decor-item" style="left: 10%; display: none;">🪸</div>
+    <div class="decor-coral decor-item" style="left: 50%; display: none;">🪨</div>
+    <div class="decor-coral decor-item" style="left: 85%; display: none;">🪸</div>
+
+    <div class="decor-river decor-item" style="left: 15%; display: none;">🌿</div>
+    <div class="decor-river decor-item" style="left: 70%; display: none;">🪵</div>
+
+    <!-- HUD -->
+    <div id="hud">
+      <span>Puntos: <span id="score">0</span></span>
+      <div id="boss-hp-container">
+        <span>JEFE:</span>
+        <div id="boss-hp-bar"><div id="boss-hp-fill"></div></div>
+      </div>
+      <span>Nivel: <span id="level">1</span>/10</span>
+    </div>
+
+    <!-- Personajes -->
+    <div id="player">🐒</div>
+    <div id="boss">🐊</div>
+
+    <!-- Menú -->
+    <div id="overlay">
+      <h2 id="overlay-title">¡Gran Aventura!</h2>
+      <p id="overlay-msg">Usa BARRA ESPACIADORA para saltar/nadar. En el nivel del Jefe podrás presionar 'A' o el botón táctil para tirarle piedras.</p>
+      <button id="start-btn" onclick="startGame()">Comenzar</button>
+    </div>
+  </div>
+
+  <!-- Botones táctiles -->
+  <div id="touch-controls">
+    <button class="touch-btn" id="jump-btn">¡SALTAR / NADAR!</button>
+    <button class="touch-btn" id="throw-btn">¡LANZAR PIEDRA! 🪨</button>
+  </div>
+
+  <script>
+    const player = document.getElementById('player');
+    const boss = document.getElementById('boss');
+    const container = document.getElementById('game-container');
+    const scoreDisplay = document.getElementById('score');
+    const levelDisplay = document.getElementById('level');
+    const gameTitle = document.getElementById('game-title');
+    const bossHpContainer = document.getElementById('boss-hp-container');
+    const bossHpFill = document.getElementById('boss-hp-fill');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayMsg = document.getElementById('overlay-msg');
+    const startBtn = document.getElementById('start-btn');
+    const jumpBtn = document.getElementById('jump-btn');
+    const throwBtn = document.getElementById('throw-btn');
+
+    const decorJungle = document.querySelectorAll('.decor-jungle');
+    const decorCoral = document.querySelectorAll('.decor-coral');
+    const decorRiver = document.querySelectorAll('.decor-river');
+
+    let isJumping = false;
+    let isGameOver = true;
+    let score = 0;
+    let level = 1;
+    let gameSpeed = 6;
+    let obstacleInterval;
+    let scoreInterval;
+    let bossMaxHp = 10;
+    let bossHp = 10;
+    let bossInterval;
+
+    const jungleEntities = ['🐍', '🐅', '🦂'];
+    const coralEntities = ['🦈', '🐙', '🪼'];
+    const riverEntities = ['🐟', '🦅', '🐍', '🪵'];
+
+    // Controles teclado
+    document.addEventListener('keydown', (e) => {
+      if ((e.code === 'Space' || e.code === 'ArrowUp') && !isJumping && !isGameOver) {
+        jump();
+      }
+      if ((e.code === 'KeyA' || e.code === 'KeyZ') && level === 10 && !isGameOver) {
+        throwRock();
+      }
+    });
+
+    jumpBtn.addEventListener('click', () => {
+      if (!isJumping && !isGameOver) jump();
+    });
+
+    throwBtn.addEventListener('click', () => {
+      if (level === 10 && !isGameOver) throwRock();
+    });
+
+    function jump() {
+      isJumping = true;
+      let up = true;
+      let position = 20;
+
+      let jumpInterval = setInterval(() => {
+        if (up) {
+          position += 8;
+          if (position >= 150) up = false;
+        } else {
+          position -= 8;
+          if (position <= 20) {
+            clearInterval(jumpInterval);
+            isJumping = false;
+          }
+        }
+        player.style.bottom = position + 'px';
+      }, 20);
+    }
+
+    function throwRock() {
+      const rock = document.createElement('div');
+      rock.classList.add('rock');
+      rock.innerText = '🪨';
+      
+      const playerBottom = parseInt(window.getComputedStyle(player).getPropertyValue('bottom'));
+      rock.style.left = '90px';
+      rock.style.bottom = (playerBottom + 20) + 'px';
+      container.appendChild(rock);
+
+      let rockPos = 90;
+      let rockInterval = setInterval(() => {
+        rockPos += 12;
+        rock.style.left = rockPos + 'px';
+
+        // Detectar impacto con el Jefe
+        if (rockPos >= container.offsetWidth - 90) {
+          clearInterval(rockInterval);
+          if (rock.parentNode) rock.parentNode.removeChild(rock);
+          
+          // Daño al jefe
+          bossHp--;
+          bossHpFill.style.width = (bossHp / bossMaxHp * 100) + '%';
+          
+          if (bossHp <= 0) {
+            triggerBossDefeat();
+          }
+        }
+
+        if (rockPos > container.offsetWidth) {
+          clearInterval(rockInterval);
+          if (rock.parentNode) rock.parentNode.removeChild(rock);
+        }
+      }, 20);
+    }
+
+    function createObstacle() {
+      if (isGameOver || level === 10) return;
+
+      const obstacle = document.createElement('div');
+      obstacle.classList.add('obstacle');
+
+      if (level <= 4) {
+        if (Math.random() > 0.5) {
+          obstacle.classList.add('hole');
+        } else {
+          obstacle.classList.add('dangerous-entity');
+          obstacle.innerText = jungleEntities[Math.floor(Math.random() * jungleEntities.length)];
+        }
+      } else if (level <= 8) {
+        obstacle.classList.add('dangerous-entity');
+        obstacle.innerText = coralEntities[Math.floor(Math.random() * coralEntities.length)];
+      } else {
+        obstacle.classList.add('dangerous-entity');
+        obstacle.innerText = riverEntities[Math.floor(Math.random() * riverEntities.length)];
+      }
+
+      let obstaclePosition = container.offsetWidth;
+      obstacle.style.left = obstaclePosition + 'px';
+      container.appendChild(obstacle);
+
+      let moveInterval = setInterval(() => {
+        if (isGameOver) {
+          clearInterval(moveInterval);
+          return;
+        }
+
+        obstaclePosition -= gameSpeed;
+        obstacle.style.left = obstaclePosition + 'px';
+
+        const playerBottom = parseInt(window.getComputedStyle(player).getPropertyValue('bottom'));
+        if (obstaclePosition > 40 && obstaclePosition < 85 && playerBottom < 65) {
+          endGame();
+          clearInterval(moveInterval);
+        }
+
+        if (obstaclePosition < -60) {
+          clearInterval(moveInterval);
+          if (obstacle.parentNode) obstacle.parentNode.removeChild(obstacle);
+        }
+      }, 20);
+    }
+
+    function updateScore() {
+      score++;
+      scoreDisplay.innerText = score;
+
+      // Avanzar de nivel cada 7 puntos
+      if (score % 7 === 0 && level < 10) {
+        level++;
+        levelDisplay.innerText = level;
+        gameSpeed += 1.2;
+
+        checkLevelPhase();
+      }
+    }
+
+    function checkLevelPhase() {
+      if (level === 5) {
+        // FASE ARRECIFE
+        container.className = 'bg-coral';
+        gameTitle.innerText = "🐬 El Delfín del Arrecife 🦈";
+        player.innerText = '🐬';
+        decorJungle.forEach(i => i.style.display = 'none');
+        decorCoral.forEach(i => i.style.display = 'block');
+      } else if (level === 9) {
+        // FASE RÍO (COOPERATIVO)
+        container.className = 'bg-river';
+        gameTitle.innerText = "🐵🐬 ¡Aventura Juntos en el Río! 🏞️";
+        player.innerText = '🐬🐒'; // Mono sobre Delfín
+        decorCoral.forEach(i => i.style.display = 'none');
+        decorRiver.forEach(i => i.style.display = 'block');
+      } else if (level === 10) {
+        // BATALLA DE JEFE FINAL
+        startBossBattle();
+      }
+      adjustObstacleFrequency();
+    }
+
+    function startBossBattle() {
+      clearInterval(obstacleInterval);
+      boss.style.display = 'block';
+      bossHpContainer.style.display = 'flex';
+      throwBtn.style.display = 'block';
+      gameTitle.innerText = "🐊 ¡JEFE FINAL: El Gran Cocodrilo! 🪨";
+
+      // Movimiento vertical del jefe para atacar
+      let bossUp = true;
+      let bossPos = 20;
+      bossInterval = setInterval(() => {
+        if (isGameOver) return;
+        if (bossUp) {
+          bossPos += 4;
+          if (bossPos >= 140) bossUp = false;
+        } else {
+          bossPos -= 4;
+          if (bossPos <= 20) bossUp = true;
+        }
+        boss.style.bottom = bossPos + 'px';
+      }, 30);
+    }
+
+    function triggerBossDefeat() {
+      isGameOver = true;
+      clearInterval(scoreInterval);
+      clearInterval(bossInterval);
+
+      // Crear explosión sobre el jefe
+      const exp = document.createElement('div');
+      exp.classList.add('explosion');
+      exp.innerText = '💥';
+      exp.style.right = '30px';
+      exp.style.bottom = '40px';
+      container.appendChild(exp);
+
+      boss.style.display = 'none';
+
+      setTimeout(() => {
+        overlayTitle.innerText = "🏆 ¡VICTORIA TOTAL! 🏆";
+        overlayMsg.innerText = "El Mono y el Delfín derrotaron al Gran Cocodrilo y liberaron el río. ¡Felicidades!";
+        startBtn.innerText = "Volver a Jugar";
+        overlay.style.display = 'flex';
+      }, 1000);
+    }
+
+    function adjustObstacleFrequency() {
+      clearInterval(obstacleInterval);
+      if (level === 10) return;
+      const minTime = Math.max(600, 1800 - (level * 150));
+      obstacleInterval = setInterval(createObstacle, minTime);
+    }
+
+    function resetGame() {
+      container.className = 'bg-jungle';
+      gameTitle.innerText = "🐵 El Mono de la Jungla 🐍";
+      player.innerText = '🐒';
+      boss.style.display = 'none';
+      bossHpContainer.style.display = 'none';
+      throwBtn.style.display = 'none';
+
+      decorJungle.forEach(i => i.style.display = 'block');
+      decorCoral.forEach(i => i.style.display = 'none');
+      decorRiver.forEach(i => i.style.display = 'none');
+
+      player.style.bottom = '20px';
+      score = 0;
+      level = 1;
+      gameSpeed = 6;
+      bossHp = 10;
+      bossHpFill.style.width = '100%';
+
+      scoreDisplay.innerText = score;
+      levelDisplay.innerText = level;
+
+      document.querySelectorAll('.obstacle').forEach(o => o.remove());
+      document.querySelectorAll('.rock').forEach(r => r.remove());
+      document.querySelectorAll('.explosion').forEach(e => e.remove());
+    }
+
+    function startGame() {
+      resetGame();
+      isGameOver = false;
+      overlay.style.display = 'none';
+
+      scoreInterval = setInterval(updateScore, 1000);
+      createObstacle();
+      adjustObstacleFrequency();
+    }
+
+    function endGame() {
+      isGameOver = true;
+      clearInterval(scoreInterval);
+      clearInterval(obstacleInterval);
+      clearInterval(bossInterval);
+
+      overlayTitle.innerText = "¡Game Over!";
+      overlayMsg.innerText = `Puntos: ${score} | Llegaste al Nivel: ${level}`;
+      startBtn.innerText = "Intentar de nuevo";
+      overlay.style.display = 'flex';
+    }
+  </script>
+</body>
+</html>
